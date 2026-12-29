@@ -14,6 +14,16 @@ App chạy bằng CPU và để mọi thứ trong `%LOCALAPPDATA%\TuanKietVieNeu
 
 **Linux, WSL, macOS**: chạy `./start.sh`. Máy có GPU NVIDIA thì script cài bản GPU.
 
+**Thêm giọng của bạn**: bấm **Thêm giọng mới**, rồi chọn một trong ba cách. Bản ghi âm và giọng chỉ nằm trên máy (`~/.vieneu`).
+
+| Cách | Bạn cần | Máy |
+|---|---|---|
+| Một đoạn | ghi âm hoặc chọn file dài 3 đến 8 giây | máy nào cũng được |
+| Năm câu | đọc 5 câu ngắn, giống hơn một đoạn | máy nào cũng được |
+| Luyện giọng riêng | đọc từ 40 đến 80 câu, app hiện tiến trình luyện | GPU NVIDIA đời GTX 16 hoặc RTX 20 trở lên |
+
+Máy đã cài từ trước mà chưa thấy nút **Luyện giọng riêng** thì chạy `uv sync --extra cuda --extra finetune` một lần.
+
 Đọc phụ đề SRT, hội thoại nhiều giọng và đọc file PDF vẫn ở giao diện cũ: `uv run --no-sync vieneu-web`.
 
 ---

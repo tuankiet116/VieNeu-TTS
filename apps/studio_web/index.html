@@ -24,6 +24,7 @@
   <section id="voices">
     <h2>Giọng đọc</h2>
     <div id="mine"></div>
+    <div id="projects"></div>
     <button type="button" id="add" class="outline wide" disabled>Thêm giọng mới</button>
     <div class="list-head">
       <h3>Giọng có sẵn</h3>
@@ -61,8 +62,71 @@
       <p class="note">Chỉ thêm giọng của bạn, hoặc của người đã đồng ý.</p>
     </div>
     <p id="voice-msg" role="status"></p>
+    <div id="train-offer" hidden>
+      <h3>Muốn giống hơn nữa?</h3>
+      <p id="train-why"></p>
+      <button type="button" id="train-new" class="outline wide">Luyện giọng riêng</button>
+    </div>
   </section>
 </aside>
+
+<section id="train" aria-label="Ghi và luyện giọng" hidden>
+  <button type="button" id="train-back" class="quiet">Quay lại đọc văn bản</button>
+
+  <form id="t-name" hidden>
+    <h2 id="t-head"></h2>
+    <p>App hiện từng câu ngắn để bạn đọc. Mọi bản ghi chỉ nằm trên máy này.</p>
+    <label for="train-name">Tên giọng</label>
+    <input id="train-name" maxlength="40" placeholder="Ví dụ: Giọng mẹ" autocomplete="off" required>
+    <button class="solid">Bắt đầu ghi âm</button>
+    <p class="note">Chỉ ghi giọng của bạn, hoặc của người đã đồng ý.</p>
+  </form>
+
+  <div id="t-record" hidden>
+    <p id="t-where"></p>
+    <blockquote id="t-sentence"></blockquote>
+    <div class="t-actions">
+      <button type="button" id="t-rec" class="solid big">Ghi câu này</button>
+      <button type="button" id="t-hear" class="quiet">Nghe lại câu này</button>
+      <button type="button" id="t-next" class="quiet">Sang câu khác</button>
+    </div>
+    <p id="t-msg" role="status"></p>
+    <div class="wave t-takes">
+      <canvas id="t-bars"></canvas>
+      <input type="range" id="t-jump" min="0" value="0" aria-label="Chọn câu">
+    </div>
+    <div class="t-foot">
+      <p id="t-sum"></p>
+      <button type="button" id="t-use" class="outline big" disabled>Lưu giọng</button>
+      <button type="button" id="t-start" class="outline big" disabled>Luyện giọng</button>
+      <button type="button" id="t-delete" class="quiet">Xoá bản ghi</button>
+    </div>
+  </div>
+
+  <div id="t-run" hidden>
+    <h2 tabindex="-1" id="t-title"></h2>
+    <p id="t-percent" aria-live="off"></p>
+    <progress id="t-bar" max="100" value="0" aria-label="Tiến trình luyện giọng"></progress>
+    <p id="t-left" role="status"></p>
+    <ol id="t-steps"><li></li><li></li><li></li></ol>
+    <figure id="t-chart" hidden>
+      <figcaption>Mức sai khi bắt chước giọng bạn. Đường đi xuống là giọng đang giống dần.</figcaption>
+      <svg role="img" aria-label="Mức sai theo từng lượt luyện"></svg>
+      <p id="t-tip"></p>
+    </figure>
+    <button type="button" id="t-stop" class="quiet">Dừng luyện</button>
+  </div>
+
+  <div id="t-compare" hidden>
+    <h2 tabindex="-1">Luyện xong. Bạn chọn bản nào?</h2>
+    <p>Hai bản đọc cùng một đoạn. Nghe cả hai rồi giữ bản giống bạn hơn.</p>
+    <div class="t-pair">
+      <div><button type="button" class="round" data-hear="1" aria-label="Nghe bản đã luyện"></button><b>Bản đã luyện</b><button type="button" class="solid" data-keep="1">Giữ bản này</button></div>
+      <div><button type="button" class="round" data-hear="0" aria-label="Nghe bản chưa luyện"></button><b>Bản chưa luyện</b><button type="button" class="outline" data-keep="0">Giữ bản này</button></div>
+    </div>
+    <p id="t-compare-msg" role="status"></p>
+  </div>
+</section>
 
 <footer>
   <button type="button" id="go" class="solid big" disabled>Đang chuẩn bị…</button>
@@ -79,5 +143,6 @@
 </footer>
 <audio id="audio" preload="auto"></audio>
 <script type="module" src="app.js"></script>
+<script type="module" src="train.js"></script>
 </body>
 </html>

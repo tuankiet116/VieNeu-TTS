@@ -121,7 +121,8 @@ def test_new_voice_refusals(client, tmp_path):
 
 
 def test_voice_list_names_the_region(client):
-    assert client.get("/api/voices").json() == [{"name": "Hải Đăng", "gender": "male", "region": "Bắc", "mine": False}]
+    assert client.get("/api/voices").json() == [{"name": "Hải Đăng", "gender": "male", "region": "Bắc", "mine": False,
+                                                "trained": False, "recorded": False}]
 
 
 def test_page_opens_while_the_model_is_loading(client):

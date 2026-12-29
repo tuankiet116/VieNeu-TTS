@@ -145,6 +145,17 @@ def save_user_voice(tts, name: str, ref_audio: str, *, denoise: bool = True, des
     return name
 
 
+def add_voice_entry(tts, name: str, speaker_emb, codes) -> None:
+    """Save a voice whose voice print is already known (no audio to enroll)."""
+    tts._preset_voices[name] = {
+        "description": DEFAULT_DESC, "gender": "", "style": getattr(tts, "default_style", "tu_nhien"),
+        "speaker_emb": np.asarray(speaker_emb, dtype=np.float32),
+        "codes": None if codes is None else np.asarray(codes, dtype=np.int64),
+        "podcast": True, USER_MARK: True,
+    }
+    _write(tts)
+
+
 def delete_user_voice(tts, name: str) -> None:
     if not supports_saving(tts) or not name:
         return

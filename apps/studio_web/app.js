@@ -1,5 +1,5 @@
-const $ = (id) => document.getElementById(id);
-const ICON = {
+export const $ = (id) => document.getElementById(id);
+export const ICON = {
   play: '<svg width="14" height="16" viewBox="0 0 14 16"><path d="M1 0l13 8-13 8z"/></svg>',
   pause: '<svg width="14" height="16" viewBox="0 0 14 16"><path d="M1 0h4v16H1zM9 0h4v16H9z"/></svg>',
 };
@@ -7,14 +7,14 @@ const REGIONS = [["Bắc", "Miền Bắc"], ["Trung", "Miền Trung"], ["Nam", "
 const SHORT_LIST = ["Hải Đăng", "Mai Anh", "Quang Sơn", "Ngọc Trân", "Thùy Dung"];
 const CLIP_SECONDS = 8;
 const CSS = getComputedStyle(document.documentElement);
-const color = (name) => CSS.getPropertyValue(name).trim();
+export const color = (name) => CSS.getPropertyValue(name).trim();
 
 const memory = {
   get(key) { try { return JSON.parse(localStorage.getItem("studio." + key)); } catch { return null; } },
   set(key, value) { try { localStorage.setItem("studio." + key, JSON.stringify(value)); } catch { /* private mode */ } },
 };
 
-async function api(path, options) {
+export async function api(path, options) {
   let r;
   try { r = await fetch(path, options); }
   catch { throw new Error("App đã tắt. Hãy mở lại app rồi thử lại."); }
@@ -25,7 +25,7 @@ async function api(path, options) {
   return r;
 }
 
-function say(el, text, bad = false) { el.textContent = text; el.classList.toggle("bad", bad); }
+export function say(el, text, bad = false) { el.textContent = text; el.classList.toggle("bad", bad); }
 
 // ── Getting ready ───────────────────────────────────────────────────────────
 let ready = false;
@@ -50,8 +50,9 @@ async function waitUntilReady() {
   say($("msg"), "");
   $("add").disabled = false;
   await loadVoices();
+  document.dispatchEvent(new Event("studio-ready"));
 }
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ── Text ────────────────────────────────────────────────────────────────────
 const text = $("text");
@@ -66,7 +67,7 @@ function onText() {
   $("clear").hidden = !n;
   $("count").textContent = n ? `${n.toLocaleString("vi")} ký tự, đọc khoảng ${duration(n / 17)}` : "";
 }
-function duration(s) {
+export function duration(s) {
   s = Math.max(1, Math.round(s));
   return s < 60 ? `${s} giây` : `${Math.floor(s / 60)} phút${s % 60 ? ` ${s % 60} giây` : ""}`;
 }
@@ -75,6 +76,10 @@ const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStar
 // ── Voices ──────────────────────────────────────────────────────────────────
 let voices = [], voice = memory.get("voice") ?? SHORT_LIST[0], showAll = false, gender = "", asking = null;
 
+export async function chooseVoice(name) {
+  voice = name; memory.set("voice", voice);
+  await loadVoices();
+}
 async function loadVoices() {
   try { voices = await (await api("api/voices")).json(); }
   catch (e) { return say($("msg"), e.message, true); }
@@ -83,6 +88,7 @@ async function loadVoices() {
 }
 
 function about(v) {
+  if (v.trained) return "Giọng bạn đã luyện";
   if (v.mine) return "Giọng bạn đã thêm";
   const who = v.gender === "female" ? "Giọng nữ" : "Giọng nam";
   return v.region ? `${who}, miền ${v.region}` : who;
@@ -110,7 +116,8 @@ function voiceRow(v) {
   if (asking === v.name) {
     const ask = document.createElement("div");
     ask.className = "ask";
-    ask.innerHTML = '<p>Xoá giọng này khỏi máy?</p><button type="button" class="quiet">Xoá giọng</button><button type="button" class="quiet">Giữ lại</button>';
+    ask.innerHTML = '<p></p><button type="button" class="quiet">Xoá giọng</button><button type="button" class="quiet">Giữ lại</button>';
+    ask.firstElementChild.textContent = v.recorded ? "Xoá giọng này cùng mọi câu đã ghi khỏi máy?" : "Xoá giọng này khỏi máy?";
     const [yes, no] = ask.querySelectorAll("button");
     yes.addEventListener("click", async () => {
       try { await api(`api/voices/${encodeURIComponent(v.name)}`, { method: "DELETE" }); asking = null; await loadVoices(); }
@@ -287,7 +294,9 @@ addEventListener("resize", () => { if (!$("player").hidden) drawPlayer(); if (cl
 const clipSound = new Audio();
 let clip = null, recorder = null, openMic = 0;      // clip: { samples, rate, seconds, peaks }
 
-function openNewVoice(open) {
+export function quiet() { audio.pause(); clipSound.pause(); sample.pause(); }
+
+export function openNewVoice(open) {
   stopRecording(true); clipSound.pause(); sample.pause();
   $("voices").hidden = open; $("new-voice").hidden = !open;
   clip = null; $("clip").hidden = true; $("script").hidden = true; $("voice-name").value = ""; say($("voice-msg"), ""); say($("msg"), "");
@@ -338,17 +347,23 @@ function stopRecording(drop = false) {
 }
 
 // The browser decodes whatever it can play (m4a, mp3, webm…); the server gets plain WAV.
+export async function decode(blob) {
+  const ctx = new AudioContext();
+  try {
+    const decoded = await ctx.decodeAudioData(await blob.arrayBuffer());
+    const samples = new Float32Array(decoded.length);
+    for (let c = 0; c < decoded.numberOfChannels; c++)
+      decoded.getChannelData(c).forEach((x, i) => { samples[i] += x / decoded.numberOfChannels; });
+    return { samples, rate: decoded.sampleRate, seconds: decoded.duration };
+  } finally { ctx.close(); }
+}
 async function useClip(blob) {
   say($("voice-msg"), "Đang mở đoạn ghi âm…");
   let decoded;
-  const ctx = new AudioContext();
-  try { decoded = await ctx.decodeAudioData(await blob.arrayBuffer()); }
+  try { decoded = await decode(blob); }
   catch { return say($("voice-msg"), "Không mở được file này. Hãy chọn file âm thanh khác, ví dụ MP3 hoặc M4A.", true); }
-  finally { ctx.close(); }
-  const samples = new Float32Array(decoded.length);
-  for (let c = 0; c < decoded.numberOfChannels; c++)
-    decoded.getChannelData(c).forEach((x, i) => { samples[i] += x / decoded.numberOfChannels; });
-  if (decoded.duration < 2) { $("clip").hidden = true; clip = null; return say($("voice-msg"), "Đoạn này ngắn quá. Cần ít nhất 3 giây có tiếng nói.", true); }
+  const { samples } = decoded;
+  if (decoded.seconds < 2) { $("clip").hidden = true; clip = null; return say($("voice-msg"), "Đoạn này ngắn quá. Cần ít nhất 3 giây có tiếng nói.", true); }
   const size = Math.ceil(samples.length / 240), levels = [];
   for (let i = 0; i < samples.length; i += size) {
     let sum = 0; const end = Math.min(i + size, samples.length);
@@ -357,7 +372,7 @@ async function useClip(blob) {
   }
   const top = Math.max(...levels);
   if (top < 0.003) { $("clip").hidden = true; clip = null; return say($("voice-msg"), "Không nghe thấy tiếng nói trong đoạn này. Hãy kiểm tra micro rồi thử lại.", true); }
-  clip = { samples, rate: decoded.sampleRate, seconds: decoded.duration, peaks: levels.map((x) => x / top) };
+  clip = { ...decoded, peaks: levels.map((x) => x / top) };
   $("clip").hidden = false;
   $("trim-row").hidden = clip.seconds <= CLIP_SECONDS;
   $("trim").max = Math.max(0, clip.seconds - CLIP_SECONDS); $("trim").value = 0;
@@ -373,11 +388,13 @@ $("trim").addEventListener("input", () => { clipSound.pause(); drawClip(); });
 
 function clipWav() {
   const start = Math.floor($("trim").value * clip.rate);
-  const s = clip.samples.subarray(start, start + CLIP_SECONDS * clip.rate);
+  return wavBlob(clip.samples.subarray(start, start + CLIP_SECONDS * clip.rate), clip.rate);
+}
+export function wavBlob(s, rate) {
   const v = new DataView(new ArrayBuffer(44 + s.length * 2));
   const str = (at, t) => [...t].forEach((ch, i) => v.setUint8(at + i, ch.charCodeAt(0)));
   str(0, "RIFF"); v.setUint32(4, 36 + s.length * 2, true); str(8, "WAVEfmt "); v.setUint32(16, 16, true);
-  v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, clip.rate, true); v.setUint32(28, clip.rate * 2, true);
+  v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true);
   v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, "data"); v.setUint32(40, s.length * 2, true);
   s.forEach((x, i) => v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x)) * 32767, true));
   return new Blob([v], { type: "audio/wav" });

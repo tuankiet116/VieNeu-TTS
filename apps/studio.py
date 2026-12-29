@@ -42,12 +42,15 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from apps.user_voices import USER_MARK, delete_user_voice, load_user_voices, save_user_voice, voices_home
+from apps.voice_training import CLONE_TAKES, MIN_TAKES, SENTENCES, Project, Trainer, VoiceWeights
 
 log = logging.getLogger("vieneu.studio")
 
 APP_ID = "vieneu-studio"
 WEB_DIR = Path(__file__).with_name("studio_web")
 SAMPLE_TEXT = "Xin chào, đây là giọng đọc của tôi. Rất vui được gặp bạn."
+COMPARE_TEXT = ("Chiều nay tôi đi ngang qua ngôi trường cũ. Sân trường vắng lặng, chỉ còn tiếng lá xào xạc. "
+                "Bạn có còn nhớ những ngày ấy không?")
 MAX_TEXT = 20_000
 MAX_CLIP_BYTES = 20 * 1024 * 1024
 KEEP_CLIPS = 30
@@ -66,6 +69,8 @@ class Studio:
         self.first_run = False
         self.lock = threading.Lock()
         self.samples: dict[str, bytes] = {}
+        self.weights = VoiceWeights()
+        self.trainer: Optional[Trainer] = None
 
     def load(self) -> None:
         cuda = importlib.util.find_spec("torch") is not None
@@ -85,6 +90,7 @@ class Studio:
             load_user_voices(tts)
             for _ in _read(tts, "Xin chào.", None):
                 pass
+            self.trainer = Trainer(tts, self.lock)
             self.tts, self.state = tts, "ready"
             log.info("ready (%s)", tts.backend)
         except Exception:
@@ -146,11 +152,11 @@ def _warm_cloning(tts) -> None:
         os.unlink(path)
 
 
-def _read(tts, text: str, voice: Optional[str]) -> Iterator[Any]:
+def _read(tts, text: str, voice: Any, adapter: Optional[Path] = None) -> Iterator[Any]:
     """Read ``text`` group by group: yields ``(done, total)``, then the finished audio.
 
     Same steps as ``V3TurboVieNeuTTS.infer``, opened up so the page can show progress
-    and stop between groups."""
+    and stop between groups. ``voice`` is a name, or an entry with its own ``adapter``."""
     from vieneu._v3_turbo_engine.rep_history import DEFAULT_REP_WINDOW
     from vieneu_utils.core_utils import gaps_to_silence, join_audio_chunks
     from vieneu_utils.phonemize_text import normalize_to_chunks_v3_with_gaps
@@ -158,12 +164,15 @@ def _read(tts, text: str, voice: Optional[str]) -> Iterator[Any]:
     if not pieces:
         raise ValueError("Văn bản không có chữ nào đọc được.")
     emb, codes = tts._resolve_ref(voice, None, False, True)
+    if isinstance(voice, str) and studio.trainer:
+        adapter = studio.trainer.adapter_of(voice)
     sampling = dict(temperature=0.8, top_k=25, top_p=0.95, max_new_frames=300,
                     repetition_penalty=1.2, repetition_window=DEFAULT_REP_WINDOW)
     group = GPU_GROUP if tts.backend == "pytorch" else 1
     wavs: list[np.ndarray] = []
     yield 0, len(pieces)
     for i in range(0, len(pieces), group):
+        studio.weights.use(tts, adapter)       # every group: another voice may have read in between
         wavs += tts._infer_chunks(pieces[i:i + group], emb, codes, True, group, sampling)
         yield len(wavs), len(pieces)
     audio = np.asarray(tts._apply_watermark(
@@ -183,6 +192,15 @@ def _clips_dir() -> Path:
     return path
 
 
+def _mp3(audio: np.ndarray, rate: int) -> bytes:
+    import io
+
+    import soundfile as sf
+    buf = io.BytesIO()
+    sf.write(buf, audio, rate, format="MP3")
+    return buf.getvalue()
+
+
 def _store(audio: np.ndarray, rate: int) -> str:
     import soundfile as sf
     folder, clip_id = _clips_dir(), uuid.uuid4().hex
@@ -198,6 +216,8 @@ def _store(audio: np.ndarray, rate: int) -> str:
 async def _lifespan(_app: FastAPI):
     threading.Thread(target=studio.load, name="load-model", daemon=True).start()
     yield
+    if studio.trainer:
+        await to_thread.run_sync(studio.trainer.cancel)      # no training left behind without the app
 
 
 app = FastAPI(title="TuanKiet x VieNeu", lifespan=_lifespan, docs_url=None, redoc_url=None)
@@ -242,24 +262,20 @@ def _region(voice: dict) -> str:
 
 @app.get("/api/voices")
 def voices():
-    return [{"name": name, "gender": v.get("gender", ""), "region": _region(v), "mine": bool(v.get(USER_MARK))}
-            for name, v in _ready()._preset_voices.items()]
+    tts, trainer = _ready(), studio.trainer
+    return [{"name": name, "gender": v.get("gender", ""), "region": _region(v), "mine": bool(v.get(USER_MARK)),
+             "trained": bool(trainer and trainer.adapter_of(name)), "recorded": bool(trainer and trainer.of_voice(name))}
+            for name, v in tts._preset_voices.items()]
 
 
 @app.get("/api/voices/{name}/sample")
 def voice_sample(name: str):
-    import io
-
-    import soundfile as sf
-
     tts = _ready()
     _known_voice(tts, name)
     if name not in studio.samples:
         with studio.lock:
             *_, audio = _read(tts, SAMPLE_TEXT, name)
-        buf = io.BytesIO()
-        sf.write(buf, audio, tts.sample_rate, format="MP3")
-        studio.samples[name] = buf.getvalue()
+        studio.samples[name] = _mp3(audio, tts.sample_rate)
     return Response(studio.samples[name], media_type="audio/mpeg")
 
 
@@ -270,7 +286,7 @@ def add_voice(name: str = Form(...), file: UploadFile = File(...)):
     data = file.file.read(MAX_CLIP_BYTES + 1)
     if len(data) > MAX_CLIP_BYTES:
         raise HTTPException(413, "Đoạn ghi âm quá lớn. Hãy chọn đoạn ngắn hơn.")
-    if name.strip() in tts._preset_voices:
+    if name.strip() in tts._preset_voices or (studio.trainer and studio.trainer.has_name(name.strip())):
         raise HTTPException(409, f"Đã có giọng tên “{name.strip()}”. Hãy đặt tên khác.")
     fd, path = tempfile.mkstemp(suffix=".wav")
     try:
@@ -297,7 +313,130 @@ def remove_voice(name: str):
     except ValueError as e:
         raise HTTPException(400, str(e))
     studio.samples.pop(name, None)
+    trained = studio.trainer and studio.trainer.of_voice(name)
+    if trained:                                # its recordings and weights go with it
+        studio.trainer.delete(trained)
     return {"ok": True}
+
+
+# ── a voice from many sentences, trained where there is an NVIDIA GPU ───────────────────────────────────────
+
+def _project(pid: str) -> tuple[Trainer, Project]:
+    _ready()
+    try:
+        return studio.trainer, studio.trainer.get(pid)
+    except KeyError:
+        raise HTTPException(404, "Không tìm thấy giọng đang luyện này.")
+
+
+def _or_400(action, *args):
+    try:
+        return action(*args)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+class NewTraining(BaseModel):
+    name: str
+
+
+class Keep(BaseModel):
+    trained: bool
+
+
+@app.get("/api/training")
+def training():
+    _ready()
+    t = studio.trainer
+    return {"can_train": t.can_train, "clone_takes": CLONE_TAKES, "min_takes": MIN_TAKES,
+            "sentences": SENTENCES if t.can_train else SENTENCES[:CLONE_TAKES],
+            "projects": [t.view(p) for p in t.projects.values() if p.data["state"] != "done"]}
+
+
+@app.post("/api/training")
+def new_training(req: NewTraining):
+    _ready()
+    return studio.trainer.view(_or_400(studio.trainer.create, req.name))
+
+
+@app.get("/api/training/{pid}")
+def training_state(pid: str):
+    t, p = _project(pid)
+    return t.view(p)
+
+
+@app.delete("/api/training/{pid}")
+def delete_training(pid: str):
+    t, p = _project(pid)
+    if p.data["state"] == "done":
+        raise HTTPException(400, "Hãy xoá giọng này trong danh sách giọng.")
+    _or_400(t.delete, p)
+    return {"ok": True}
+
+
+@app.put("/api/training/{pid}/takes/{n}")
+async def save_take(pid: str, n: int, request: Request):
+    t, p = _project(pid)
+    if int(request.headers.get("content-length") or MAX_CLIP_BYTES + 1) > MAX_CLIP_BYTES:
+        raise HTTPException(413, "Đoạn ghi âm quá lớn. Hãy ghi lại câu này.")
+    wav = await request.body()
+    await to_thread.run_sync(_or_400, t.save_take, p, n, wav)
+    return t.view(p)
+
+
+@app.get("/api/training/{pid}/takes/{n}")
+def take(pid: str, n: int):
+    _, p = _project(pid)
+    if str(n) not in p.data["takes"]:
+        raise HTTPException(404, "Câu này chưa ghi.")
+    return FileResponse(p.take(n), media_type="audio/wav")
+
+
+@app.post("/api/training/{pid}/clone")
+def save_clone(pid: str):
+    """Use the recordings now, without training."""
+    t, p = _project(pid)
+    name = _or_400(t.save_clone, p)
+    studio.samples.pop(name, None)
+    return {"name": name}
+
+
+@app.post("/api/training/{pid}/start")
+def start_training(pid: str):
+    t, p = _project(pid)
+    _or_400(t.start, p)
+    return t.view(p)
+
+
+@app.post("/api/training/{pid}/stop")
+def stop_training(pid: str):
+    t, p = _project(pid)
+    if p.data["state"] in ("preparing", "training"):
+        t.cancel()
+    return t.view(p)
+
+
+@app.get("/api/training/{pid}/sample")
+def training_sample(pid: str, trained: bool):
+    """The same sentence, read by the trained voice or by a plain clone of the recordings."""
+    t, p = _project(pid)
+    if p.data["state"] != "compare":
+        raise HTTPException(400, "Giọng này chưa luyện xong.")
+    key = f"{pid}/{p.data['started']}/{trained}"
+    if key not in studio.samples:
+        emb, codes = t.voice(p, trained)
+        with studio.lock:
+            *_, audio = _read(studio.tts, COMPARE_TEXT, {"speaker_emb": emb, "codes": codes}, p.adapter if trained else None)
+        studio.samples[key] = _mp3(audio, studio.tts.sample_rate)
+    return Response(studio.samples[key], media_type="audio/mpeg")
+
+
+@app.post("/api/training/{pid}/keep")
+def keep_training(pid: str, req: Keep):
+    t, p = _project(pid)
+    name = _or_400(t.keep, p, req.trained)
+    studio.samples.pop(name, None)             # the clone saved earlier may have had this name
+    return {"name": name}
 
 
 class ClipRequest(BaseModel):
