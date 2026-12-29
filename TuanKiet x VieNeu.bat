@@ -1,12 +1,12 @@
 @echo off
 setlocal
 chcp 65001 >nul
-title TuanKiet x ViêNu
+title TuanKiet x VieNeu
 cd /d "%~dp0"
 if not exist "apps\studio.py" goto not_extracted
 
 rem Mọi thứ app tải về nằm trong một thư mục này. Xoá thư mục là gỡ sạch app.
-if not defined VIENEU_APPDIR set "VIENEU_APPDIR=%LOCALAPPDATA%\TuanKietVieNu"
+if not defined VIENEU_APPDIR set "VIENEU_APPDIR=%LOCALAPPDATA%\TuanKietVieNeu"
 set "DIR=%VIENEU_APPDIR%"
 set "UV_CACHE_DIR=%DIR%\tam"
 set "UV_PYTHON_INSTALL_DIR=%DIR%\python"
@@ -47,7 +47,7 @@ rmdir /s /q "%UV_CACHE_DIR%" 2>nul
 if defined VIENEU_NO_SHORTCUT goto start
 set "TARGET=%~f0"
 set "ICON=%CD%\apps\studio_web\icon.ico"
-powershell -NoProfile -Command "$s=(New-Object -ComObject WScript.Shell).CreateShortcut([IO.Path]::Combine([Environment]::GetFolderPath('Desktop'),'TuanKiet x VieNu.lnk'));$s.TargetPath=$env:TARGET;$s.IconLocation=$env:ICON;$s.WorkingDirectory=(Get-Location).Path;$s.Save()" >nul 2>&1
+powershell -NoProfile -Command "$s=(New-Object -ComObject WScript.Shell).CreateShortcut([IO.Path]::Combine([Environment]::GetFolderPath('Desktop'),'TuanKiet x VieNeu.lnk'));$s.TargetPath=$env:TARGET;$s.IconLocation=$env:ICON;$s.WorkingDirectory=(Get-Location).Path;$s.Save()" >nul 2>&1
 
 :start
 "%PY%" -m apps.studio

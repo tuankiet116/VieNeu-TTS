@@ -1,4 +1,4 @@
-# TuanKiet x ViêNu
+# TuanKiet x VieNeu
 
 Đọc văn bản tiếng Việt thành giọng nói, tải về file MP3 và thêm giọng của chính bạn. Mọi thứ chạy trên máy, không cần tài khoản.
 
@@ -7,10 +7,10 @@
 **Windows, không cần biết về máy tính**
 
 1. Tải file zip của dự án rồi giải nén.
-2. Nhấp đúp vào `TuanKiet x VieNu.bat`. Lần đầu app tải khoảng 750 MB, các lần sau mở luôn và không cần mạng.
+2. Nhấp đúp vào `TuanKiet x VieNeu.bat`. Lần đầu app tải khoảng 750 MB, các lần sau mở luôn và không cần mạng.
 3. Gõ văn bản, chọn giọng, bấm **Đọc**.
 
-App chạy bằng CPU và để mọi thứ trong `%LOCALAPPDATA%\TuanKietVieNu`. Xoá thư mục này là gỡ sạch.
+App chạy bằng CPU và để mọi thứ trong `%LOCALAPPDATA%\TuanKietVieNeu`. Xoá thư mục này là gỡ sạch.
 
 **Linux, WSL, macOS**: chạy `./start.sh`. Máy có GPU NVIDIA thì script cài bản GPU.
 

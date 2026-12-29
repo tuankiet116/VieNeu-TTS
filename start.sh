@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Opens TuanKiet x ViêNu. Installs the libraries the first time only.
+# Opens TuanKiet x VieNeu. Installs the libraries the first time only.
 set -euo pipefail
 cd "$(dirname "$0")"
 if [ ! -x .venv/bin/python ]; then

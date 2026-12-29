@@ -1,4 +1,4 @@
-"""TuanKiet x ViêNu: the simple reading page (type, pick a voice, listen, download).
+"""TuanKiet x VieNeu: the simple reading page (type, pick a voice, listen, download).
 
     uv run --no-sync python -m apps.studio        # http://127.0.0.1:7860
 
@@ -200,7 +200,7 @@ async def _lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(title="TuanKiet x ViêNu", lifespan=_lifespan, docs_url=None, redoc_url=None)
+app = FastAPI(title="TuanKiet x VieNeu", lifespan=_lifespan, docs_url=None, redoc_url=None)
 
 
 @app.middleware("http")
@@ -402,7 +402,7 @@ def main() -> None:
             break
     else:
         raise SystemExit("Không tìm được cổng trống để chạy app.")
-    print(f"\n  TuanKiet x ViêNu đang chạy tại http://localhost:{port}\n"
+    print(f"\n  TuanKiet x VieNeu đang chạy tại http://localhost:{port}\n"
           "  Giữ cửa sổ này mở khi dùng. Đóng cửa sổ để tắt app.\n", flush=True)
     threading.Thread(target=_open_when_up, args=(port,), daemon=True).start()
     uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")
