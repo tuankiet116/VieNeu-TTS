@@ -1,3 +1,23 @@
+# TuanKiet x ViêNu
+
+Đọc văn bản tiếng Việt thành giọng nói, tải về file MP3 và thêm giọng của chính bạn. Mọi thứ chạy trên máy, không cần tài khoản.
+
+Đây là bản fork của [VieNeu-TTS](https://github.com/pnnbao97/VieNeu-TTS) (tác giả Phạm Nguyễn Ngọc Bảo, giấy phép Apache 2.0) với giao diện mới, đơn giản hơn. Tài liệu gốc của dự án nằm ngay bên dưới.
+
+**Windows, không cần biết về máy tính**
+
+1. Tải file zip của dự án rồi giải nén.
+2. Nhấp đúp vào `TuanKiet x VieNu.bat`. Lần đầu app tải khoảng 750 MB, các lần sau mở luôn và không cần mạng.
+3. Gõ văn bản, chọn giọng, bấm **Đọc**.
+
+App chạy bằng CPU và để mọi thứ trong `%LOCALAPPDATA%\TuanKietVieNu`. Xoá thư mục này là gỡ sạch.
+
+**Linux, WSL, macOS**: chạy `./start.sh`. Máy có GPU NVIDIA thì script cài bản GPU.
+
+Đọc phụ đề SRT, hội thoại nhiều giọng và đọc file PDF vẫn ở giao diện cũ: `uv run --no-sync vieneu-web`.
+
+---
+
 # 🦜 VieNeu-TTS
 
 [![Awesome](https://img.shields.io/badge/Awesome-NLP-green?logo=github)](https://github.com/keon/awesome-nlp)

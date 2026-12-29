@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TuanKiet x ViêNu</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <h1>TuanKiet x ViêNu</h1>
+  <div class="editor">
+    <label class="hidden" for="text">Văn bản cần đọc</label>
+    <textarea id="text" maxlength="20000" spellcheck="false" placeholder="Gõ hoặc dán văn bản vào đây"></textarea>
+    <div class="editor-foot">
+      <span id="count"></span>
+      <button type="button" id="clear" class="quiet" hidden>Xoá hết chữ</button>
+    </div>
+  </div>
+</main>
+
+<aside aria-label="Giọng đọc">
+  <section id="voices">
+    <h2>Giọng đọc</h2>
+    <div id="mine"></div>
+    <button type="button" id="add" class="outline wide" disabled>Thêm giọng mới</button>
+    <div class="list-head">
+      <h3>Giọng có sẵn</h3>
+      <div id="filter" class="filter" role="group" aria-label="Lọc giọng" hidden>
+        <button type="button" data-gender="" aria-pressed="true">Tất cả</button>
+        <button type="button" data-gender="male" aria-pressed="false">Giọng nam</button>
+        <button type="button" data-gender="female" aria-pressed="false">Giọng nữ</button>
+      </div>
+    </div>
+    <div id="builtin"></div>
+    <button type="button" id="more" class="quiet" aria-expanded="false" hidden></button>
+  </section>
+
+  <section id="new-voice" hidden>
+    <button type="button" id="back" class="quiet">Quay lại</button>
+    <h2 tabindex="-1">Thêm giọng mới</h2>
+    <p>Cần một đoạn chỉ có một người nói, rõ tiếng, dài từ 3 đến 8 giây.</p>
+    <div class="pick">
+      <button type="button" id="record" class="outline wide">Ghi âm</button>
+      <button type="button" id="choose" class="outline wide">Chọn file có sẵn</button>
+      <input type="file" id="file" accept="audio/*,video/mp4,.m4a,.mp3,.wav,.ogg,.flac" hidden>
+    </div>
+    <blockquote id="script" hidden>Sáng nay trời mát, tôi ra vườn tưới cây rồi pha một ấm trà nóng. Lát nữa cả nhà cùng ăn sáng.</blockquote>
+    <div id="clip" hidden>
+      <canvas id="clip-wave" height="64"></canvas>
+      <label id="trim-row" for="trim">Kéo để chọn 8 giây rõ tiếng nhất
+        <input type="range" id="trim" min="0" step="0.1" value="0">
+      </label>
+      <button type="button" id="clip-play" class="quiet">Nghe thử đoạn này</button>
+      <form id="save-form">
+        <label for="voice-name">Tên giọng</label>
+        <input id="voice-name" maxlength="40" placeholder="Ví dụ: Giọng mẹ" autocomplete="off" required>
+        <button class="solid wide" id="save">Lưu giọng</button>
+      </form>
+      <p class="note">Chỉ thêm giọng của bạn, hoặc của người đã đồng ý.</p>
+    </div>
+    <p id="voice-msg" role="status"></p>
+  </section>
+</aside>
+
+<footer>
+  <button type="button" id="go" class="solid big" disabled>Đang chuẩn bị…</button>
+  <p id="msg" role="status"></p>
+  <div id="player" hidden>
+    <button type="button" id="play" class="round" aria-label="Nghe"></button>
+    <div class="wave">
+      <canvas id="wave"></canvas>
+      <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Vị trí đang nghe">
+    </div>
+    <span id="time"></span>
+    <a id="download" class="outline big">Tải file về máy</a>
+  </div>
+</footer>
+<audio id="audio" preload="auto"></audio>
+<script type="module" src="app.js"></script>
+</body>
+</html>
