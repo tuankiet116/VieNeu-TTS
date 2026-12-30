@@ -1,1 +1,4 @@
 "TuanKiet x VieNeu.bat" text eol=crlf
+*.ps1 text eol=crlf
+# File names Windows cannot unpack; only the older models use them. Keeps them out of GitHub's zip.
+src/vieneu/assets/samples export-ignore

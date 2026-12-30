@@ -527,15 +527,28 @@ def _open_when_up(port: int) -> None:
         time.sleep(0.1)
 
 
+def _stop_with(parent: int) -> None:
+    """Windows: the app has no window of its own, so it ends when the one that started it does."""
+    import ctypes
+    kernel = ctypes.windll.kernel32
+    kernel.OpenProcess.restype = ctypes.c_void_p
+    handle = kernel.OpenProcess(0x00100000, False, parent)          # SYNCHRONIZE
+    if handle:
+        kernel.WaitForSingleObject(ctypes.c_void_p(handle), 0xFFFFFFFF)
+        os._exit(0)
+
+
 def main() -> None:
     import uvicorn
+    if os.name == "nt" and os.environ.get("VIENEU_PARENT_PID"):
+        threading.Thread(target=_stop_with, args=(int(os.environ["VIENEU_PARENT_PID"]),), daemon=True).start()
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
     first = int(os.environ.get("PORT", "7860"))
     for port in range(first, first + 10):
         if _running_at(port):          # opened twice: show the one already running
-            print("App đang chạy sẵn, đang mở trang…")
+            print(f"App đang chạy sẵn tại http://localhost:{port}", flush=True)
             return _open_browser(f"http://localhost:{port}")
         if _free(port):
             break

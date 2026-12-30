@@ -74,7 +74,13 @@ svg { display: block; fill: var(--leaf); }
 
 #new-voice { gap: 16px; } #new-voice h2 { padding: 0; } #back { justify-self: start; }
 .pick { display: grid; gap: 10px; }
-#record.live { background: var(--breast); border-color: var(--breast); color: #fff; }
+#mic { margin: auto; width: min(560px, calc(100vw - 32px)); border: 0; border-radius: 18px; padding: 28px; color: var(--ink); }
+#mic::backdrop { background: rgb(28 47 56 / .45); }
+#mic-live, #mic-help { display: grid; gap: 16px; margin: 16px 0 14px; }
+#mic blockquote { background: var(--sky); } #mic-level { width: 100%; height: 52px; } #mic-note { min-height: 3em; color: var(--soft); }
+#mic-go.live { background: var(--breast); border-color: var(--breast); }
+#mic-steps { padding-left: 1.3em; display: grid; gap: 10px; } .mic-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+#t-level { width: 180px; height: 40px; }
 blockquote { font-size: 19px; line-height: 1.6; padding: 16px 18px; background: #fff; border-radius: 12px; }
 #clip, #save-form { display: grid; gap: 12px; } #clip-play { justify-self: start; }
 #clip canvas { width: 100%; height: 64px; }
@@ -103,7 +109,7 @@ footer { grid-column: 1 / -1; min-height: 108px; padding: 18px var(--side); back
 #projects:empty { display: none; }
 #train-offer { display: grid; gap: 10px; margin-top: 10px; padding-top: 18px; border-top: 1px solid var(--line); }
 #train-offer h3 { font-weight: 600; color: var(--ink); }
-body.training > :not(#train) { display: none; }
+body.training > :not(#train, dialog) { display: none; }
 #train { grid-area: 1 / 1 / -1 / -1; overflow-y: auto; background: #fff; padding: 28px var(--side) 36px; display: flex; flex-direction: column; gap: 20px; }
 #train h2 { font-size: 26px; outline: 0; } #train-back { align-self: flex-start; }
 #train > :not(button) { width: 100%; max-width: 980px; margin: auto; display: grid; gap: 18px; }

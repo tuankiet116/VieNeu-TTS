@@ -1,3 +1,5 @@
+import { recordClip } from "./mic.js";
+
 export const $ = (id) => document.getElementById(id);
 export const ICON = {
   play: '<svg width="14" height="16" viewBox="0 0 14 16"><path d="M1 0l13 8-13 8z"/></svg>',
@@ -292,59 +294,27 @@ addEventListener("resize", () => { if (!$("player").hidden) drawPlayer(); if (cl
 
 // ── A new voice ─────────────────────────────────────────────────────────────
 const clipSound = new Audio();
-let clip = null, recorder = null, openMic = 0;      // clip: { samples, rate, seconds, peaks }
+let clip = null;      // clip: { samples, rate, seconds, peaks }
 
 export function quiet() { audio.pause(); clipSound.pause(); sample.pause(); }
 
 export function openNewVoice(open) {
-  stopRecording(true); clipSound.pause(); sample.pause();
+  clipSound.pause(); sample.pause(); $("record").textContent = "Ghi âm";
   $("voices").hidden = open; $("new-voice").hidden = !open;
-  clip = null; $("clip").hidden = true; $("script").hidden = true; $("voice-name").value = ""; say($("voice-msg"), ""); say($("msg"), "");
+  clip = null; $("clip").hidden = true; $("voice-name").value = ""; say($("voice-msg"), ""); say($("msg"), "");
   document.querySelector("aside").scrollTo({ top: 0 });
   open ? $("new-voice").querySelector("h2").focus() : $("add").focus();
 }
 $("add").addEventListener("click", () => openNewVoice(true));
 $("back").addEventListener("click", () => openNewVoice(false));
 
-$("choose").addEventListener("click", () => { stopRecording(true); $("file").click(); });
+$("choose").addEventListener("click", () => $("file").click());
 $("file").addEventListener("change", () => { const f = $("file").files[0]; $("file").value = ""; if (f) useClip(f); });
 
-$("record").addEventListener("click", async () => {
-  if (recorder) return stopRecording();
-  const turn = ++openMic;
-  audio.pause(); clipSound.pause();
-  $("clip").hidden = true; clip = null;
-  $("script").hidden = false;
-  say($("voice-msg"), "Hãy cho phép trang dùng micro.");
-  let stream;
-  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
-  catch (e) {
-    $("script").hidden = true;
-    return say($("voice-msg"), e.name === "NotFoundError" ? "Máy chưa có micro. Hãy cắm micro, hoặc chọn file có sẵn."
-      : "Trang chưa được dùng micro. Bấm biểu tượng bên trái thanh địa chỉ để cho phép, rồi thử lại.", true);
-  }
-  if (turn !== openMic) return stream.getTracks().forEach((t) => t.stop());   // left while the browser was asking
-  const parts = [], rec = new MediaRecorder(stream), began = Date.now();
-  recorder = rec;
-  rec.ondataavailable = (e) => parts.push(e.data);
-  const timer = setInterval(() => {
-    const s = (Date.now() - began) / 1000;
-    $("record").textContent = `Dừng ghi (${Math.floor(s)} giây)`;
-    if (s >= 30) stopRecording();
-  }, 200);
-  rec.onstop = () => {
-    clearInterval(timer); stream.getTracks().forEach((t) => t.stop());
-    $("record").classList.remove("live"); $("record").textContent = "Ghi âm lại"; $("script").hidden = true;
-    if (!rec.dropped) useClip(new Blob(parts, { type: rec.mimeType }));
-  };
-  rec.start();
-  $("record").classList.add("live"); $("record").textContent = "Dừng ghi (0 giây)";
-  say($("voice-msg"), "Đọc to đoạn trên, xong thì bấm Dừng ghi.");
+$("record").addEventListener("click", () => {
+  quiet();
+  recordClip((blob) => { $("record").textContent = "Ghi âm lại"; useClip(blob); }, () => $("file").click());
 });
-function stopRecording(drop = false) {
-  if (drop) { openMic++; $("record").textContent = "Ghi âm"; }
-  if (recorder) { recorder.dropped = drop; recorder.stop(); recorder = null; }
-}
 
 // The browser decodes whatever it can play (m4a, mp3, webm…); the server gets plain WAV.
 export async function decode(blob) {

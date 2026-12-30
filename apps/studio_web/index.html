@@ -47,7 +47,6 @@
       <button type="button" id="choose" class="outline wide">Chọn file có sẵn</button>
       <input type="file" id="file" accept="audio/*,video/mp4,.m4a,.mp3,.wav,.ogg,.flac" hidden>
     </div>
-    <blockquote id="script" hidden>Sáng nay trời mát, tôi ra vườn tưới cây rồi pha một ấm trà nóng. Lát nữa cả nhà cùng ăn sáng.</blockquote>
     <div id="clip" hidden>
       <canvas id="clip-wave" height="64"></canvas>
       <label id="trim-row" for="trim">Kéo để chọn 8 giây rõ tiếng nhất
@@ -87,6 +86,7 @@
     <blockquote id="t-sentence"></blockquote>
     <div class="t-actions">
       <button type="button" id="t-rec" class="solid big">Ghi câu này</button>
+      <canvas id="t-level" hidden></canvas>
       <button type="button" id="t-hear" class="quiet">Nghe lại câu này</button>
       <button type="button" id="t-next" class="quiet">Sang câu khác</button>
     </div>
@@ -127,6 +127,24 @@
     <p id="t-compare-msg" role="status"></p>
   </div>
 </section>
+
+<dialog id="mic" aria-labelledby="mic-title">
+  <h2 id="mic-title"></h2>
+  <div id="mic-live">
+    <blockquote>Sáng nay trời mát, tôi ra vườn tưới cây rồi pha một ấm trà nóng. Lát nữa cả nhà cùng ăn sáng.</blockquote>
+    <canvas id="mic-level"></canvas>
+    <p id="mic-note" role="status"></p>
+    <button type="button" id="mic-go" class="solid big wide"></button>
+  </div>
+  <div id="mic-help" hidden>
+    <ol id="mic-steps"></ol>
+    <div class="mic-actions">
+      <button type="button" id="mic-retry" class="solid">Thử lại</button>
+      <button type="button" id="mic-file" class="outline">Chọn file có sẵn</button>
+    </div>
+  </div>
+  <button type="button" id="mic-close" class="quiet">Đóng</button>
+</dialog>
 
 <footer>
   <button type="button" id="go" class="solid big" disabled>Đang chuẩn bị…</button>

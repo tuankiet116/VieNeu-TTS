@@ -6,8 +6,8 @@
 
 **Windows, không cần biết về máy tính**
 
-1. Tải file zip của dự án rồi giải nén.
-2. Nhấp đúp vào `TuanKiet x VieNeu.bat`. Lần đầu app tải khoảng 750 MB, các lần sau mở luôn và không cần mạng.
+1. Lấy file `TuanKiet x VieNeu.bat`. Chỉ cần một file này: nó tự tải phần còn lại từ GitHub.
+2. Nhấp đúp vào file. Lần đầu app tải khoảng 750 MB. Các lần sau mở bằng biểu tượng ngoài màn hình chính, không cần mạng. Đóng cửa sổ của app là tắt app.
 3. Gõ văn bản, chọn giọng, bấm **Đọc**.
 
 App chạy bằng CPU và để mọi thứ trong `%LOCALAPPDATA%\TuanKietVieNeu`. Xoá thư mục này là gỡ sạch.

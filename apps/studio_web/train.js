@@ -1,6 +1,7 @@
 // Training a voice: read sentences, watch the training, compare, keep.
 // Without an NVIDIA card there is no training: five sentences, then the voice is saved.
 import { $, ICON, api, chooseVoice, color, decode, duration, openNewVoice, quiet, say, sleep, wavBlob } from "./app.js";
+import { closeMic, meter, micHelp, openMic } from "./mic.js";
 
 const VIEWS = ["t-name", "t-record", "t-run", "t-compare"];
 const BUSY = ["preparing", "training"];
@@ -76,7 +77,7 @@ function draw(focus = false) {
 }
 
 // ── Recording sentence by sentence ──────────────────────────────────────────
-let mic = null, rec = null, saving = false, turn = 0;
+let mic = null, level = null, rec = null, saving = false, turn = 0;
 
 function nextMissing(from) {
   for (let i = 0; i < sentences.length; i++) { const n = (from + i) % sentences.length; if (!taken(n)) return n; }
@@ -130,12 +131,13 @@ $("t-rec").addEventListener("click", async () => {
   if (!mic) {
     say($("t-msg"), "Hãy cho phép trang dùng micro.");
     let stream;
-    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true } }); }
+    try { stream = await openMic({ echoCancellation: false, noiseSuppression: false, autoGainControl: true }); }
     catch (e) {
-      return say($("t-msg"), e.name === "NotFoundError" ? "Máy chưa có micro. Hãy cắm micro rồi thử lại."
-        : "Trang chưa được dùng micro. Bấm biểu tượng bên trái thanh địa chỉ để cho phép, rồi thử lại.", true);
+      say($("t-msg"), "");
+      if (mine === turn && p) micHelp(e, () => { $("mic").close(); $("t-rec").click(); });
+      return;
     }
-    if (mine !== turn || !p) return stream.getTracks().forEach((t) => t.stop());
+    if (mine !== turn || !p) return closeMic(stream);
     mic = stream;
   }
   const parts = [], r = new MediaRecorder(mic), n = at;
@@ -144,18 +146,20 @@ $("t-rec").addEventListener("click", async () => {
   r.start(); rec = r;
   r.timer = setTimeout(finishTake, 20000);
   say($("t-msg"), "Đang ghi. Đọc to câu trên rồi bấm Đọc xong.");
+  $("t-level").hidden = false; level = meter(mic, $("t-level"));
   drawRecord();
 });
+function hideLevel() { level?.stop(); level = null; $("t-level").hidden = true; }
 function finishTake() {
   const r = rec; if (!r) return;
-  clearTimeout(r.timer); rec = null; saving = true; drawRecord();
+  clearTimeout(r.timer); hideLevel(); rec = null; saving = true; drawRecord();
   setTimeout(() => r.stop(), 200);                  // people press the button on the last word
 }
 function dropTake() {
-  turn++;
+  turn++; hideLevel();
   if (rec) { rec.dropped = true; clearTimeout(rec.timer); rec.stop(); rec = null; }
 }
-function releaseMic() { mic?.getTracks().forEach((t) => t.stop()); mic = null; }
+function releaseMic() { closeMic(mic); mic = null; }
 
 async function saveTake(n, blob) {
   const id = p?.id;
