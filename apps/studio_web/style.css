@@ -55,7 +55,8 @@ aside h2 { padding-left: 10px; outline: 0; }
 .filter [aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: #fff; }
 #more { justify-self: start; margin-left: 10px; }
 
-.voice { display: flex; align-items: center; border-radius: 12px; }
+/* relative: holds the invisible radio button, which would otherwise make the page taller */
+.voice { position: relative; display: flex; align-items: center; border-radius: 12px; }
 .voice:hover { background: #dce6e9; }
 .voice.on { background: var(--leaf); color: #fff; }
 .voice:has(input:focus-visible) { outline: 3px solid var(--breast); outline-offset: 2px; }
